@@ -82,12 +82,40 @@ install_motd_template() {
     echo "Deprecation: ${src} missing; installed /etc/motd.d fallback"
 }
 
+install_desktop_notice() {
+    local urgency="$1"
+    local env_file="${OUTPUT_DIR}/usr/share/mt7927/deprecation.env"
+
+    mkdir -p "$(dirname "${env_file}")"
+    {
+        printf 'MT7927_NOTICE_DATE=%q\n' "${DATE_TEXT}"
+        printf 'MT7927_NOTICE_URL=%q\n' "${URL}"
+        printf 'MT7927_NOTICE_COMMAND=%q\n' "${COMMAND}"
+        printf 'MT7927_NOTICE_URGENCY=%q\n' "${urgency}"
+        printf 'MT7927_NOTICE_DIALOG=%q\n' "0"
+    } > "${env_file}"
+    chmod 0644 "${env_file}"
+
+    install -Dm755 \
+        "${CTX}/deprecation/mt7927-notice.sh" \
+        "${OUTPUT_DIR}/usr/libexec/mt7927-deprecation-notice"
+    install -Dm644 \
+        "${CTX}/deprecation/mt7927-notice.desktop" \
+        "${OUTPUT_DIR}/etc/xdg/autostart/mt7927-deprecation-notice.desktop"
+
+    echo "Deprecation: installed graphical notice (urgency=${urgency})"
+}
+
 case "${PHASE}" in
     announce)
         install_tip
         ;;
     terminal)
         install_motd_template
+        ;;
+    desktop)
+        install_motd_template
+        install_desktop_notice normal
         ;;
     *)
         echo "Unsupported DEPRECATION_PHASE: ${PHASE}" >&2

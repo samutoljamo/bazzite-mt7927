@@ -54,6 +54,26 @@ case "${PHASE}" in
             pass "terminal phase did not install the rotating tip"
         fi
         ;;
+    desktop)
+        if podman run --rm "${IMAGE}" grep -q 'being retired' /usr/share/ublue-os/motd/template.md 2>/dev/null; then
+            pass "desktop phase includes the terminal notice"
+        elif podman run --rm "${IMAGE}" grep -q 'being retired' /etc/motd.d/99-mt7927-deprecation.motd 2>/dev/null; then
+            pass "desktop phase includes the terminal notice"
+        else
+            fail "desktop phase is missing the terminal notice"
+        fi
+        if has_file /usr/libexec/mt7927-deprecation-notice \
+            && has_file /etc/xdg/autostart/mt7927-deprecation-notice.desktop; then
+            pass "desktop notice is installed"
+        else
+            fail "desktop notice or autostart entry is missing"
+        fi
+        if podman run --rm "${IMAGE}" grep -q 'MT7927_NOTICE_URGENCY=normal' /usr/share/mt7927/deprecation.env; then
+            pass "desktop notice uses normal urgency"
+        else
+            fail "desktop notice urgency is not normal"
+        fi
+        ;;
     *)
         fail "verify.sh does not understand phase=${PHASE}"
         ;;

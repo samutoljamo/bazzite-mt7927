@@ -68,6 +68,23 @@ FALLBACK="${TMP}/terminal/etc/motd.d/99-mt7927-deprecation.motd"
 [[ -f "${FALLBACK}" ]] || fail "terminal phase did not install the /etc/motd.d fallback"
 grep -q 'being retired on 2027-06-01' "${FALLBACK}" || fail "fallback notice is empty or malformed"
 
+# desktop keeps the terminal notice and adds a once-per-boot notification.
+run_stage desktop env \
+    MOTD_TEMPLATE="${TMP}/template.md" \
+    DEPRECATION_DATE=2027-06-01 \
+    DEPRECATION_URL=https://example.invalid/migration \
+    DEPRECATION_COMMAND='sudo bootc switch example:stable'
+NOTICE="${TMP}/desktop/usr/libexec/mt7927-deprecation-notice"
+AUTOSTART="${TMP}/desktop/etc/xdg/autostart/mt7927-deprecation-notice.desktop"
+ENV_FILE="${TMP}/desktop/usr/share/mt7927/deprecation.env"
+[[ -x "${NOTICE}" ]] || fail "desktop phase did not install an executable notice"
+[[ -f "${AUTOSTART}" ]] || fail "desktop phase did not install the autostart file"
+[[ -f "${ENV_FILE}" ]] || fail "desktop phase did not install the notice environment"
+grep -q "MT7927_NOTICE_URGENCY=normal" "${ENV_FILE}" || fail "desktop urgency is not normal"
+grep -q "MT7927_NOTICE_DIALOG=0" "${ENV_FILE}" || fail "desktop phase enabled the dialog"
+grep -q 'being retired on 2027-06-01' "${TMP}/desktop/usr/share/ublue-os/motd/template.md" \
+    || fail "desktop phase dropped the terminal notice"
+
 # Unknown phases must fail loudly rather than silently shipping no notice.
 if run_stage typo >/dev/null 2>&1; then
     fail "unknown phase was accepted"

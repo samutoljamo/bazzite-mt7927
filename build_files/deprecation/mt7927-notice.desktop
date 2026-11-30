@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=MT7927 deprecation notice
+Comment=Show a one-time notice about retiring these MT7927 images
+Exec=/usr/libexec/mt7927-deprecation-notice
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
