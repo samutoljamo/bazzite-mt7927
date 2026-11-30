@@ -1,6 +1,8 @@
 # bazzite-mt7927 / bluefin-mt7927
 Bazzite and Bluefin OCI images with MT7927 WiFi and Bluetooth support, rebuilt daily.
 
+> **Deprecation plan:** variants are retired individually as the official images gain full MT7927 support. See [DEPRECATION.md](DEPRECATION.md) for the current phase per image, the timeline, and migration commands.
+
 The kernel module patches come from [jetm/mediatek-mt7927-dkms](https://github.com/jetm/mediatek-mt7927-dkms) (included as a git submodule). This repo packages them, plus the Bluetooth firmware, into the upstream Bazzite and Bluefin images for multiple variants.
 
 ## Status

@@ -5,6 +5,8 @@ CTX="/ctx"
 BUILD_DIR="/tmp/mt7927-build"
 OUTPUT_DIR="/output"
 
+export CTX OUTPUT_DIR
+
 ### Kernel version detection
 KVER=$(rpm -q kernel --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}' | tail -1)
 echo "Building MT7927 modules for kernel: ${KVER}"
@@ -112,5 +114,8 @@ stage_firmware WIFI_RAM_CODE_MT6639_2_1.bin
 install -Dm644 "${CTX}/config/depmod-mt7927.conf" "${OUTPUT_DIR}/etc/depmod.d/mt7927.conf"
 mkdir -p "${OUTPUT_DIR}/etc/modules-load.d"
 echo "mt7925e" > "${OUTPUT_DIR}/etc/modules-load.d/mt7925e.conf"
+
+### Stage deprecation notices
+/ctx/deprecation/stage.sh
 
 echo "MT7927 driver build complete."

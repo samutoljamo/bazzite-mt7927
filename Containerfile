@@ -9,9 +9,21 @@ COPY build_files /
 # Stage 1: Build patched MT7927 kernel modules
 FROM ${BASE_IMAGE} AS builder
 
+# Deprecation notices are rendered at build time. The default is off; CI
+# resolves the phase per image from .github/deprecation.json so one variant can
+# be retired without touching its neighbours.
+ARG DEPRECATION_PHASE=off
+ARG DEPRECATION_DATE=
+ARG DEPRECATION_URL=
+ARG DEPRECATION_COMMAND=
+
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \
     --mount=type=cache,dst=/var/log \
+    DEPRECATION_PHASE="${DEPRECATION_PHASE}" \
+    DEPRECATION_DATE="${DEPRECATION_DATE}" \
+    DEPRECATION_URL="${DEPRECATION_URL}" \
+    DEPRECATION_COMMAND="${DEPRECATION_COMMAND}" \
     /ctx/build.sh
 
 # Stage 2: Install only the compiled artifacts into a clean base

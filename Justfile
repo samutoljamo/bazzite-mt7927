@@ -97,6 +97,11 @@ build $target_image=image_name $tag=default_tag $base_image="":
     if [[ -n "${base_image}" ]]; then
         BUILD_ARGS+=("--build-arg" "BASE_IMAGE=${base_image}")
     fi
+    for arg in DEPRECATION_PHASE DEPRECATION_DATE DEPRECATION_URL DEPRECATION_COMMAND; do
+        if [[ -n "${!arg:-}" ]]; then
+            BUILD_ARGS+=("--build-arg" "${arg}=${!arg}")
+        fi
+    done
 
     podman build \
         "${BUILD_ARGS[@]}" \
@@ -168,6 +173,11 @@ test $target_image=image_name $tag=default_tag:
         fi
     done
 
+    # Check the deprecation notice matches the phase the build was given.
+    if ! build_files/deprecation/verify.sh "${IMAGE}" "${DEPRECATION_PHASE:-off}"; then
+        FAIL=1
+    fi
+
     # Whichever driver wins, it must ask for the firmware we stage, or the
     # hardware stays dead however the modules resolved.
     BTMTK_FW=$(podman run --rm "${IMAGE}" modinfo -k "${KVER}" -F firmware btmtk 2>&1 || true)
@@ -232,6 +242,13 @@ test $target_image=image_name $tag=default_tag:
         echo "Some checks failed."
         exit 1
     fi
+
+# Run the deprecation staging unit tests without building an image
+[group('Utility')]
+test-deprecation:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    build_files/deprecation/test.sh
 
 # Command: _rootful_load_image
 # Description: This script checks if the current user is root or running under sudo. If not, it attempts to resolve the image tag using podman inspect.
@@ -425,7 +442,6 @@ spawn-vm rebuild="0" type="qcow2" ram="6G":
       --network-user-mode \
       --vsock=false --pass-ssh-key=false \
       -i ./output/**/*.{{ type }}
-
 
 # Runs shell check on all Bash scripts
 lint:

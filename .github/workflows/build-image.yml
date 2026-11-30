@@ -52,6 +52,44 @@ jobs:
         with:
           submodules: true
 
+      # Resolve the deprecation phase for this image from the versioned config.
+      # Keeping it per image is what lets the NVIDIA LTS variants keep building
+      # after the 7.2+ variants have been retired.
+      - name: Resolve deprecation settings
+        id: dep
+        run: |
+          set -euo pipefail
+          cfg=.github/deprecation.json
+          if [[ -f "${cfg}" ]]; then
+            entry=$(jq -c --arg img "${IMAGE_NAME}" '.images[$img] // .default // {}' "${cfg}")
+          else
+            entry='{}'
+          fi
+
+          phase=$(jq -r '.phase // "off"' <<< "${entry}")
+          date=$(jq -r '.date // ""' <<< "${entry}")
+          url=$(jq -r '.url // ""' <<< "${entry}")
+          command=$(jq -r '.command // ""' <<< "${entry}")
+
+          case "${phase}" in
+            off|announce) ;;
+            *)
+              echo "::error::invalid deprecation phase '${phase}' for ${IMAGE_NAME}"
+              exit 1
+              ;;
+          esac
+
+          url=${url:-https://github.com/${GITHUB_REPOSITORY}/blob/main/DEPRECATION.md}
+
+          {
+            echo "phase=${phase}"
+            echo "date=${date}"
+            echo "url=${url}"
+            echo "command=${command}"
+          } >> "${GITHUB_OUTPUT}"
+
+          echo "Deprecation phase for ${IMAGE_NAME}: ${phase}"
+
       - name: Maximize build space
         uses: ublue-os/remove-unwanted-software@695eb75bc387dbcd9685a8e72d23439d8686cba6
 
@@ -148,18 +186,20 @@ jobs:
           labels: |
             io.artifacthub.package.readme-url=https://raw.githubusercontent.com/${{ github.repository_owner }}/${{ github.event.repository.name }}/${{ github.sha }}/README.md
             org.opencontainers.image.created=${{ steps.date.outputs.date }}
-            org.opencontainers.image.description=${{ inputs.image_desc }} (based on ${{ inputs.base_image }}:${{ inputs.tag }})
+            org.opencontainers.image.description=${{ inputs.image_desc }} (based on ${{ inputs.base_image }}:${{ inputs.tag }})${{ steps.dep.outputs.phase != 'off' && ' - DEPRECATED' || '' }}
             org.opencontainers.image.documentation=https://raw.githubusercontent.com/${{ github.repository_owner }}/${{ github.event.repository.name }}/${{ github.sha }}/README.md
             org.opencontainers.image.source=https://github.com/${{ github.repository_owner }}/${{ github.event.repository.name }}/blob/${{ github.sha }}/Containerfile
             org.opencontainers.image.title=${{ env.IMAGE_NAME }}
             org.opencontainers.image.url=https://github.com/${{ github.repository_owner }}/${{ github.event.repository.name }}/tree/${{ github.sha }}
             org.opencontainers.image.vendor=${{ github.repository_owner }}
             org.opencontainers.image.version=${{ env.DEFAULT_TAG }}.{{date 'YYYYMMDD'}}
-            io.artifacthub.package.deprecated=false
+            io.artifacthub.package.deprecated=${{ steps.dep.outputs.phase != 'off' }}
             io.artifacthub.package.keywords=${{ env.IMAGE_KEYWORDS }}
             io.artifacthub.package.license=Apache-2.0
             io.artifacthub.package.logo-url=${{ env.IMAGE_LOGO_URL }}
             io.artifacthub.package.prerelease=false
+            io.github.samutoljamo.deprecation.phase=${{ steps.dep.outputs.phase }}
+            io.github.samutoljamo.deprecation.url=${{ steps.dep.outputs.url }}
             containers.bootc=1
           sep-tags: " "
           sep-annotations: " "
@@ -175,6 +215,10 @@ jobs:
           labels: ${{ steps.metadata.outputs.labels }}
           build-args: |
             BASE_IMAGE=${{ env.BASE_IMAGE }}
+            DEPRECATION_PHASE=${{ steps.dep.outputs.phase }}
+            DEPRECATION_DATE=${{ steps.dep.outputs.date }}
+            DEPRECATION_URL=${{ steps.dep.outputs.url }}
+            DEPRECATION_COMMAND=${{ steps.dep.outputs.command }}
           # Build OCI instead of Docker v2s2. Bazzite base images ship
           # zstd-compressed layers, which Docker manifests cannot represent.
           # With a Docker-format image podman's push has to convert, falls back
@@ -188,6 +232,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Test Image
+        env:
+          DEPRECATION_PHASE: ${{ steps.dep.outputs.phase }}
         run: just test "${IMAGE_NAME}" "${DEFAULT_TAG}"
 
       - name: Login to GitHub Container Registry
