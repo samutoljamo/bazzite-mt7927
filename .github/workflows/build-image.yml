@@ -175,7 +175,12 @@ jobs:
           labels: ${{ steps.metadata.outputs.labels }}
           build-args: |
             BASE_IMAGE=${{ env.BASE_IMAGE }}
-          oci: false
+          # Build OCI instead of Docker v2s2. Bazzite base images ship
+          # zstd-compressed layers, which Docker manifests cannot represent.
+          # With a Docker-format image podman's push has to convert, falls back
+          # through six manifest types, trips GHCR's 2000 req/min limit, and
+          # fails the second (date) tag with "Uploading manifest failed".
+          oci: true
 
       - name: Setup Just
         uses: extractions/setup-just@v4
