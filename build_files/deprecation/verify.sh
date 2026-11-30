@@ -40,6 +40,20 @@ case "${PHASE}" in
             fail "announcement tip is missing"
         fi
         ;;
+    terminal)
+        if podman run --rm "${IMAGE}" grep -q 'being retired' /usr/share/ublue-os/motd/template.md 2>/dev/null; then
+            pass "terminal notice is present in the MOTD template"
+        elif podman run --rm "${IMAGE}" grep -q 'being retired' /etc/motd.d/99-mt7927-deprecation.motd 2>/dev/null; then
+            pass "terminal notice is present in /etc/motd.d"
+        else
+            fail "terminal notice is missing from both MOTD locations"
+        fi
+        if has_file "${tip}"; then
+            fail "terminal phase unexpectedly installed the rotating tip"
+        else
+            pass "terminal phase did not install the rotating tip"
+        fi
+        ;;
     *)
         fail "verify.sh does not understand phase=${PHASE}"
         ;;

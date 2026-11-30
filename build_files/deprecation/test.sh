@@ -15,6 +15,7 @@ fail() {
 run_stage() {
     local phase="$1"
     shift
+    rm -rf "${TMP}/${phase}"
     DEPRECATION_PHASE="${phase}" \
         CTX="${ROOT}/build_files" \
         OUTPUT_DIR="${TMP}/${phase}" \
@@ -45,6 +46,27 @@ run_stage announce env -u DEPRECATION_DATE -u DEPRECATION_URL -u DEPRECATION_COM
 TIP="${TMP}/announce/usr/share/ublue-os/motd/tips/99-mt7927-deprecation.md"
 grep -q 'retired soon' "${TIP}" || fail "empty date did not fall back to 'soon'"
 grep -q 'See the migration guide' "${TIP}" || fail "empty command did not fall back"
+
+# terminal appends to the base image's template instead of replacing it.
+printf '# Welcome to Test\n' > "${TMP}/template.md"
+run_stage terminal env \
+    MOTD_TEMPLATE="${TMP}/template.md" \
+    DEPRECATION_DATE=2027-06-01 \
+    DEPRECATION_COMMAND='sudo bootc switch example:stable'
+TPL="${TMP}/terminal/usr/share/ublue-os/motd/template.md"
+[[ -f "${TPL}" ]] || fail "terminal phase did not install a MOTD template"
+grep -q '# Welcome to Test' "${TPL}" || fail "terminal phase replaced the base template"
+grep -q 'being retired on 2027-06-01' "${TPL}" || fail "terminal notice was not appended"
+[[ ! -e "${TMP}/terminal/usr/share/ublue-os/motd/tips/99-mt7927-deprecation.md" ]] \
+    || fail "terminal phase also installed the rotating tip"
+
+# If the base has no template, fall back to /etc/motd.d for TTY/SSH logins.
+run_stage terminal env \
+    MOTD_TEMPLATE="${TMP}/missing-template.md" \
+    DEPRECATION_DATE=2027-06-01
+FALLBACK="${TMP}/terminal/etc/motd.d/99-mt7927-deprecation.motd"
+[[ -f "${FALLBACK}" ]] || fail "terminal phase did not install the /etc/motd.d fallback"
+grep -q 'being retired on 2027-06-01' "${FALLBACK}" || fail "fallback notice is empty or malformed"
 
 # Unknown phases must fail loudly rather than silently shipping no notice.
 if run_stage typo >/dev/null 2>&1; then

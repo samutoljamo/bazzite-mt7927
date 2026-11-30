@@ -56,9 +56,38 @@ install_tip() {
     echo "Deprecation: installed MOTD tip"
 }
 
+# Append to the base image's template at build time instead of shipping our own
+# copy. That keeps the rest of the banner in sync with whatever Bazzite/Bluefin
+# ship, while the notice is guaranteed to appear on every shell that shows the
+# MOTD (and still disappears when the user toggles it off).
+install_motd_template() {
+    local src="${MOTD_TEMPLATE:-/usr/share/ublue-os/motd/template.md}"
+    local dest="${OUTPUT_DIR}/usr/share/ublue-os/motd/template.md"
+
+    if [[ -f "${src}" ]]; then
+        mkdir -p "$(dirname "${dest}")"
+        cp "${src}" "${dest}"
+        printf '\n' >> "${dest}"
+        render_notice >> "${dest}"
+        echo "Deprecation: appended notice to ${src}"
+        return
+    fi
+
+    # Some bases may not have the ublue MOTD template yet. pam_motd still gives
+    # TTY and SSH logins a notice through /etc/motd.d.
+    local fallback="${OUTPUT_DIR}/etc/motd.d/99-mt7927-deprecation.motd"
+    mkdir -p "$(dirname "${fallback}")"
+    render_notice > "${fallback}"
+    chmod 0644 "${fallback}"
+    echo "Deprecation: ${src} missing; installed /etc/motd.d fallback"
+}
+
 case "${PHASE}" in
     announce)
         install_tip
+        ;;
+    terminal)
+        install_motd_template
         ;;
     *)
         echo "Unsupported DEPRECATION_PHASE: ${PHASE}" >&2

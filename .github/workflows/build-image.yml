@@ -72,7 +72,7 @@ jobs:
           command=$(jq -r '.command // ""' <<< "${entry}")
 
           case "${phase}" in
-            off|announce) ;;
+            off|announce|terminal) ;;
             *)
               echo "::error::invalid deprecation phase '${phase}' for ${IMAGE_NAME}"
               exit 1
