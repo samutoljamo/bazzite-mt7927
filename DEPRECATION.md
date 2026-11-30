@@ -4,10 +4,12 @@ These images exist to fill gaps in the official Bazzite and Bluefin images. When
 the official image for a variant covers MT7927 on its own, that variant should be
 retired. This document is the runbook for doing that without surprising users.
 
-The plan is controlled by [`.github/deprecation.json`](.github/deprecation.json).
-The default phase is `off`, so an image with no entry gets no notice at all.
-Activate a variant by adding it to that file; remove it or set it back to `off`
-to stop the notices on the next build.
+The plan is **complete** and scheduled builds are frozen. The final images,
+including the `:eol` tag, remain published; nothing is deleted. The rest of this
+document is kept as the record of how the retirement was run.
+
+The default phase in [`.github/deprecation.json`](.github/deprecation.json) is
+`off`, so no notice is baked into any image unless a variant is added there.
 
 ## Start condition
 
@@ -172,13 +174,14 @@ cat /usr/share/mt7927/deprecation.env
 
 ## End of life
 
-- Merge `deprecation/05-freeze` only after the last variant has completed its
-  last-call period.
+- Scheduled and push builds are disabled in `deprecation/05-freeze`. Do not
+  merge it until the last variant has completed its last-call period.
 - Leave `:stable`, the dated tags, and the final image published. Deleting tags
   breaks pinned users and rollbacks.
-- The last-call build also pushes `:eol` so there is a stable name for the final
+- The last-call build also pushed `:eol` so there is a stable name for the final
   image.
 - Keep the pinned migration issue and this document in place after builds stop.
+- `workflow_dispatch` remains as a deliberate escape hatch; it is not a schedule.
 
 ## Guardrails
 

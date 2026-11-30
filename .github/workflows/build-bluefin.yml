@@ -1,16 +1,11 @@
 ---
 name: Build Bluefin images
+# Scheduled and push builds are intentionally disabled: these images are EOL.
+# Use workflow_dispatch only if you deliberately need to rebuild a frozen image.
 on:
   pull_request:
     branches:
       - main
-  schedule:
-    - cron: '05 10 * * *'  # 10:05am UTC everyday
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - '**/README.md'
   workflow_dispatch:
 
 jobs:

@@ -1,7 +1,7 @@
 # bazzite-mt7927 / bluefin-mt7927
-Bazzite and Bluefin OCI images with MT7927 WiFi and Bluetooth support, rebuilt daily.
+Bazzite and Bluefin OCI images with MT7927 WiFi and Bluetooth support. **End of life: these images are no longer rebuilt.**
 
-> **Deprecation plan:** variants are retired individually as the official images gain full MT7927 support. See [DEPRECATION.md](DEPRECATION.md) for the current phase per image, the timeline, and migration commands.
+> **End of life:** these images have been retired. The final images remain published under their existing tags, including `:eol`, but they no longer receive updates. See [DEPRECATION.md](DEPRECATION.md) for migration commands.
 
 The kernel module patches come from [jetm/mediatek-mt7927-dkms](https://github.com/jetm/mediatek-mt7927-dkms) (included as a git submodule). This repo packages them, plus the Bluetooth firmware, into the upstream Bazzite and Bluefin images for multiple variants.
 
@@ -19,9 +19,23 @@ What still doesn't work in the **official** images (as of 2026-11-09):
 For driver-level detail, see the [upstream driver status](https://github.com/jetm/mediatek-mt7927-dkms#status).
 
 ## Is this still maintained?
-**Yes — the images rebuild daily, even when this repo shows no recent commits.** This repo is just packaging, so there's little to change here — mostly dependency bumps and submodule updates. You can verify freshness yourself: image tags are dated (`stable.YYYYMMDD`).
+**No — these images are end of life.** The final image is still published under
+its existing tags, including `:eol`, so rollbacks and pinned deployments keep
+working, but no new builds are produced.
 
-These images will keep updating until the official images cover MT7927 on their own — see Status above for what's still missing. When that happens, you'll be given time to switch over.
+Switch to an official image when you are ready:
+
+```bash
+# Bazzite - KDE + AMD/Intel GPU
+sudo bootc switch ghcr.io/ublue-os/bazzite:stable
+
+# Bluefin - GNOME + AMD/Intel GPU
+sudo bootc switch ghcr.io/ublue-os/bluefin:stable
+```
+
+See [DEPRECATION.md](DEPRECATION.md) for the full migration notes and the
+per-variant status. Do not delete the old tags: they are what pinned and
+rolled-back users still boot.
 
 ## Available images
 
