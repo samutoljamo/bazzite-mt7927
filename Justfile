@@ -97,7 +97,7 @@ build $target_image=image_name $tag=default_tag $base_image="":
     if [[ -n "${base_image}" ]]; then
         BUILD_ARGS+=("--build-arg" "BASE_IMAGE=${base_image}")
     fi
-    for arg in DEPRECATION_PHASE DEPRECATION_DATE DEPRECATION_URL DEPRECATION_COMMAND; do
+    for arg in DEPRECATION_PHASE DEPRECATION_DATE DEPRECATION_URL DEPRECATION_COMMAND DEPRECATION_DIALOG; do
         if [[ -n "${!arg:-}" ]]; then
             BUILD_ARGS+=("--build-arg" "${arg}=${!arg}")
         fi

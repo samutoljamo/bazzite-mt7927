@@ -22,6 +22,7 @@ fi
 DATE="${DEPRECATION_DATE:-}"
 URL="${DEPRECATION_URL:-https://github.com/samutoljamo/bazzite-mt7927/blob/main/DEPRECATION.md}"
 COMMAND="${DEPRECATION_COMMAND:-}"
+DIALOG="${DEPRECATION_DIALOG:-0}"
 
 if [[ -n "${DATE}" ]]; then
     DATE_TEXT="on ${DATE}"
@@ -84,6 +85,7 @@ install_motd_template() {
 
 install_desktop_notice() {
     local urgency="$1"
+    local dialog="${2:-0}"
     local env_file="${OUTPUT_DIR}/usr/share/mt7927/deprecation.env"
 
     mkdir -p "$(dirname "${env_file}")"
@@ -92,7 +94,7 @@ install_desktop_notice() {
         printf 'MT7927_NOTICE_URL=%q\n' "${URL}"
         printf 'MT7927_NOTICE_COMMAND=%q\n' "${COMMAND}"
         printf 'MT7927_NOTICE_URGENCY=%q\n' "${urgency}"
-        printf 'MT7927_NOTICE_DIALOG=%q\n' "0"
+        printf 'MT7927_NOTICE_DIALOG=%q\n' "${dialog}"
     } > "${env_file}"
     chmod 0644 "${env_file}"
 
@@ -115,7 +117,11 @@ case "${PHASE}" in
         ;;
     desktop)
         install_motd_template
-        install_desktop_notice normal
+        install_desktop_notice normal 0
+        ;;
+    last-call)
+        install_motd_template
+        install_desktop_notice critical "${DIALOG}"
         ;;
     *)
         echo "Unsupported DEPRECATION_PHASE: ${PHASE}" >&2

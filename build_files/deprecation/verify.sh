@@ -74,6 +74,26 @@ case "${PHASE}" in
             fail "desktop notice urgency is not normal"
         fi
         ;;
+    last-call)
+        if podman run --rm "${IMAGE}" grep -q 'being retired' /usr/share/ublue-os/motd/template.md 2>/dev/null; then
+            pass "last-call phase includes the terminal notice"
+        elif podman run --rm "${IMAGE}" grep -q 'being retired' /etc/motd.d/99-mt7927-deprecation.motd 2>/dev/null; then
+            pass "last-call phase includes the terminal notice"
+        else
+            fail "last-call phase is missing the terminal notice"
+        fi
+        if has_file /usr/libexec/mt7927-deprecation-notice \
+            && has_file /etc/xdg/autostart/mt7927-deprecation-notice.desktop; then
+            pass "last-call notice is installed"
+        else
+            fail "last-call notice or autostart entry is missing"
+        fi
+        if podman run --rm "${IMAGE}" grep -q 'MT7927_NOTICE_URGENCY=critical' /usr/share/mt7927/deprecation.env; then
+            pass "last-call notice uses critical urgency"
+        else
+            fail "last-call notice urgency is not critical"
+        fi
+        ;;
     *)
         fail "verify.sh does not understand phase=${PHASE}"
         ;;

@@ -70,9 +70,10 @@ jobs:
           date=$(jq -r '.date // ""' <<< "${entry}")
           url=$(jq -r '.url // ""' <<< "${entry}")
           command=$(jq -r '.command // ""' <<< "${entry}")
+          dialog=$(jq -r '.dialog // false | if . == true or . == "true" then "1" else "0" end' <<< "${entry}")
 
           case "${phase}" in
-            off|announce|terminal|desktop) ;;
+            off|announce|terminal|desktop|last-call) ;;
             *)
               echo "::error::invalid deprecation phase '${phase}' for ${IMAGE_NAME}"
               exit 1
@@ -86,6 +87,7 @@ jobs:
             echo "date=${date}"
             echo "url=${url}"
             echo "command=${command}"
+            echo "dialog=${dialog}"
           } >> "${GITHUB_OUTPUT}"
 
           echo "Deprecation phase for ${IMAGE_NAME}: ${phase}"
@@ -181,6 +183,7 @@ jobs:
           tags: |
             type=raw,value=${{ env.DEFAULT_TAG }}
             type=raw,value=${{ env.DEFAULT_TAG }}.{{date 'YYYYMMDD'}}
+            type=raw,value=eol,enable=${{ steps.dep.outputs.phase == 'last-call' }}
             type=sha,enable=${{ github.event_name == 'pull_request' }}
             type=ref,event=pr
           labels: |
@@ -219,6 +222,7 @@ jobs:
             DEPRECATION_DATE=${{ steps.dep.outputs.date }}
             DEPRECATION_URL=${{ steps.dep.outputs.url }}
             DEPRECATION_COMMAND=${{ steps.dep.outputs.command }}
+            DEPRECATION_DIALOG=${{ steps.dep.outputs.dialog }}
           # Build OCI instead of Docker v2s2. Bazzite base images ship
           # zstd-compressed layers, which Docker manifests cannot represent.
           # With a Docker-format image podman's push has to convert, falls back

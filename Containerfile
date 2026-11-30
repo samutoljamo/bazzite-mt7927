@@ -16,6 +16,7 @@ ARG DEPRECATION_PHASE=off
 ARG DEPRECATION_DATE=
 ARG DEPRECATION_URL=
 ARG DEPRECATION_COMMAND=
+ARG DEPRECATION_DIALOG=0
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \
@@ -24,6 +25,7 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     DEPRECATION_DATE="${DEPRECATION_DATE}" \
     DEPRECATION_URL="${DEPRECATION_URL}" \
     DEPRECATION_COMMAND="${DEPRECATION_COMMAND}" \
+    DEPRECATION_DIALOG="${DEPRECATION_DIALOG}" \
     /ctx/build.sh
 
 # Stage 2: Install only the compiled artifacts into a clean base

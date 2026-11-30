@@ -85,6 +85,27 @@ grep -q "MT7927_NOTICE_DIALOG=0" "${ENV_FILE}" || fail "desktop phase enabled th
 grep -q 'being retired on 2027-06-01' "${TMP}/desktop/usr/share/ublue-os/motd/template.md" \
     || fail "desktop phase dropped the terminal notice"
 
+# last-call escalates the notification and can opt into the modal dialog.
+run_stage last-call env \
+    MOTD_TEMPLATE="${TMP}/template.md" \
+    DEPRECATION_DATE=2027-06-01 \
+    DEPRECATION_URL=https://example.invalid/migration \
+    DEPRECATION_COMMAND='sudo bootc switch example:stable' \
+    DEPRECATION_DIALOG=1
+ENV_FILE="${TMP}/last-call/usr/share/mt7927/deprecation.env"
+grep -q "MT7927_NOTICE_URGENCY=critical" "${ENV_FILE}" || fail "last-call urgency is not critical"
+grep -q "MT7927_NOTICE_DIALOG=1" "${ENV_FILE}" || fail "last-call dialog opt-in was ignored"
+grep -q 'being retired on 2027-06-01' "${TMP}/last-call/usr/share/ublue-os/motd/template.md" \
+    || fail "last-call phase dropped the terminal notice"
+
+# The dialog stays opt-in.
+run_stage last-call env \
+    -u DEPRECATION_DIALOG \
+    MOTD_TEMPLATE="${TMP}/template.md" \
+    DEPRECATION_DATE=2027-06-01
+ENV_FILE="${TMP}/last-call/usr/share/mt7927/deprecation.env"
+grep -q "MT7927_NOTICE_DIALOG=0" "${ENV_FILE}" || fail "last-call enabled the dialog by default"
+
 # Unknown phases must fail loudly rather than silently shipping no notice.
 if run_stage typo >/dev/null 2>&1; then
     fail "unknown phase was accepted"
