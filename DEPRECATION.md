@@ -174,6 +174,10 @@ cat /usr/share/mt7927/deprecation.env
 
 ## End of life
 
+- Immediately before merging `deprecation/05-freeze`, run the Bazzite and Bluefin
+  build workflows once with `workflow_dispatch` using the final config. Confirm
+  the last-call build published the notice and the `:eol` tag for every retired
+  variant.
 - Scheduled and push builds are disabled in `deprecation/05-freeze`. Do not
   merge it until the last variant has completed its last-call period.
 - Leave `:stable`, the dated tags, and the final image published. Deleting tags
